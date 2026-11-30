@@ -6,8 +6,7 @@ Author: Zachary Wong
 
 CODE ACKNOWLEDGMENT (required by the QED rules)
     The first version of this file was drafted with help from an AI assistant
-    (Claude, made by Anthropic), working from my research proposal
-    "Designing an Emergent Truthfulness Economy" (Version 1.0). The model
+    (Claude, made by Anthropic), working from my research proposal. The model
     design, parameters and equations follow that proposal. No code was copied
     from StackExchange or other websites. Standard libraries used: NumPy.
 
