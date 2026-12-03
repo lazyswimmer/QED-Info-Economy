@@ -107,6 +107,10 @@ class Config:
     # learning (same for every economy)
     learn_rate: float = 0.10      # eta_Q
     temperature: float = 0.20     # T in the softmax
+    # A claim that is never scored teaches its strategy a delayed reward of 0, so
+    # Q_later learns the average delayed pay per post. (False = the first draft's
+    # rule, which skipped unscored claims and so learned the pay of scored claims only.)
+    learn_unscored_as_zero: bool = True
 
     # adversaries
     coordinated: bool = False     # deceivers run a campaign on target topics
@@ -187,7 +191,8 @@ def run(cfg: Config, keep_timeseries=True):
     # Expected reward is split into an immediate part (paid when posting) and
     # a delayed part (paid when the claim resolves). Each part is learned with
     #   Q <- Q + eta * (reward - Q)
-    # and agents choose with softmax((Q_now + Q_later) / T).
+    # and agents choose with softmax((Q_now + Q_later) / T). A claim that is
+    # never scored counts as a delayed reward of 0 when its feedback is due.
     Q_now = np.zeros((N, 4))
     Q_later = np.zeros((N, 4))
 
@@ -377,6 +382,11 @@ def run(cfg: Config, keep_timeseries=True):
                 Q_later[lw, la] += cfg.learn_rate * (c["value"][lw] - Q_later[lw, la])
                 wallet[who] += c["value"][who]
                 reward_round[t, who] += c["value"][who]
+                if cfg.learn_unscored_as_zero:
+                    # unscored claims earn nothing, and agents learn that too
+                    nw = np.flatnonzero(~res & adaptive)
+                    na = c["strat"][nw]
+                    Q_later[nw, na] += cfg.learn_rate * (0.0 - Q_later[nw, na])
             rid = c["rater_ids"][who].ravel()
             ok = (c["rater_pos"][who] == c["correct"][who][:, None]).ravel()
             np.add.at(rater_s, rid, ok)
@@ -445,6 +455,8 @@ def run(cfg: Config, keep_timeseries=True):
         summary["crowd_acc_unweighted"] = crowd["unweighted_correct"] / crowd["n"]
     summary["resolved_fraction"] = resolved_count / (N * R)
     summary["world_checksum"] = world_checksum
+    for k, name in enumerate(STRATEGY_NAMES):     # learned delayed value of each strategy
+        summary[f"q_later_{name}"] = float(Q_later[adaptive, k].mean()) if adaptive.any() else float("nan")
     summary.update({f"cfg_{k}": v for k, v in asdict(cfg).items()})
 
     return summary, (ts if keep_timeseries else None)

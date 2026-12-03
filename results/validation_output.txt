@@ -10,5 +10,6 @@
 [PASS] Resolved fraction with delay 0: simulated 0.8001 vs expected 0.8000
 [PASS] Resolved fraction with delay 25: simulated 0.7004 vs expected 0.7000
 [PASS] Without learning, strategy shares stay uniform: shares 0.250, 0.249, 0.252, 0.249
+[PASS] Learned delayed value equals the average pay per post: simulated 0.7217 vs theory 0.7160
 
-12/12 checks passed
+13/13 checks passed

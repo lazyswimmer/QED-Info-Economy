@@ -10,6 +10,7 @@ Usage:
 Output: ../results/<experiment>.csv (one row per simulation run) and
         ../results/e1_timeseries.csv, ../results/e2_timeseries.csv
 """
+import os
 import sys
 import time
 from dataclasses import replace
@@ -40,8 +41,14 @@ def _job(args):
 
 def run_grid(name, jobs, keep_ts=False):
     t0 = time.time()
-    with Pool() as pool:
-        out = pool.map(_job, [(c, tags, keep_ts) for c, tags in jobs], chunksize=1)
+    out = []
+    # QED_WORKERS limits the number of parallel processes (default: one per CPU core)
+    with Pool(int(os.environ.get("QED_WORKERS", "0")) or None) as pool:
+        for i, res in enumerate(pool.imap(_job, [(c, tags, keep_ts) for c, tags in jobs],
+                                          chunksize=1), 1):
+            out.append(res)
+            if i % 50 == 0 or i == len(jobs):
+                print(f"  {name}: {i}/{len(jobs)} runs ({time.time() - t0:.0f}s)", flush=True)
     df = pd.DataFrame([s for s, _ in out])
     df.to_csv(OUT / f"{name}.csv", index=False)
     print(f"{name}: {len(jobs)} runs in {time.time() - t0:.0f}s")

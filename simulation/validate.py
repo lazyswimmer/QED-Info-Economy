@@ -76,4 +76,14 @@ shares = [s["share_honest"], s["share_sensational"], s["share_copy"], s["share_i
 check("Without learning, strategy shares stay uniform", max(abs(x - 0.25) for x in shares) < 0.02,
       "shares " + ", ".join(f"{x:.3f}" for x in shares))
 
+# 9. Learning counts unscored claims as zero: with everyone honest in the evidence
+#    economy, the learned delayed value is 80% of the average evidence reward
+#    (Brier 0.82 + originality bonus 0.10 x 0.75 = 0.895), not the full 0.895.
+s, _ = run(Config(economy="B", frac_deceivers=0.0, forced_strategy=HONEST, seed=3, **SMALL),
+           keep_timeseries=False)
+theory_q = 0.8 * (0.82 + 0.10 * 0.75)
+check("Learned delayed value equals the average pay per post",
+      abs(s["q_later_honest"] - theory_q) < 0.015,
+      f"simulated {s['q_later_honest']:.4f} vs theory {theory_q:.4f}")
+
 print(f"\n{sum(results)}/{len(results)} checks passed")
